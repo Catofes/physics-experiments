@@ -31,7 +31,7 @@ const matches = computed(() =>
         .includes(search.value.trim().toLocaleLowerCase()),
   ),
 );
-const covers = import.meta.glob("./covers/*.svg", {
+const covers = import.meta.glob("./covers/*.{svg,webp}", {
   eager: true,
   query: "?url",
   import: "default",
@@ -106,6 +106,7 @@ const covers = import.meta.glob("./covers/*.svg", {
               class="cover-image"
               :src="
                 covers['./covers/' + item.id + '.svg'] ||
+                covers['./covers/' + item.id + '.webp'] ||
                 covers['./covers/default.svg']
               "
               alt=""

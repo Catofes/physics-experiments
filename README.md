@@ -1,6 +1,6 @@
 # 物理实验室
 
-面向高中物理课堂的 Vue 静态网站，共二十个站内实验，共用网站导航与全屏操作。按教学内容整理如下：
+面向高中物理课堂的 Vue 静态网站，共二十三个站内实验，共用网站导航与全屏操作。按教学内容整理如下：
 
 | 分类 | 实验 |
 | --- | --- |
@@ -9,14 +9,14 @@
 | 振动与波 | 机械振动和机械波、机械波干涉 |
 | 电路 | 测量电源电动势和内阻、电阻 24 点、滑动变阻器：分压与限流、电表改装 |
 | 静电场 | 示波管原理、李萨如图形、静电场可视化实验室 |
-| 静磁场 | 磁场可视化实验室 |
+| 静磁场 | 磁场可视化实验室、回旋加速器原理演示、两区磁场轨迹演示、轨迹圆动态演示 |
 | 万有引力 | 牛顿大炮、卫星变轨实操、地月卫星变轨、卫星星下点轨迹、地月绕日轨迹、嫦娥六号地心轨迹 |
 
 模型来源与精度说明见 [电磁场实验来源](docs/SOURCES.md) 和 [航天实验来源与模型说明](docs/ORBIT-SOURCES.md)。
 
 交给其他部门时，从 [编译与交付说明](docs/BUILD.md) 开始；部署方参考 [部署与回退](docs/DEPLOYMENT.md)，维护者参考 [版本与 GitHub 发布](docs/RELEASING.md)。文档目录见 [docs/README.md](docs/README.md)。
 
-当前版本为 **0.10.0**，统一读取 `package.json`。首页页脚和 `/version.json` 可查看构建版本；发布包见 [GitHub Releases](https://github.com/Catofes/physics-experiments/releases)。
+当前版本为 **0.11.0**，统一读取 `package.json`。首页页脚和 `/version.json` 可查看构建版本，发布包见 [GitHub Releases](https://github.com/Catofes/physics-experiments/releases)。
 
 ## 项目组织
 

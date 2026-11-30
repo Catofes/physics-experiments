@@ -1,0 +1,193 @@
+.magnetic-motion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+  align-items: start;
+  gap: 18px;
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 24px;
+}
+
+.magnetic-motion-stage,
+.magnetic-motion-card {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.magnetic-motion-stage {
+  margin: 0;
+  overflow: hidden;
+}
+
+.magnetic-motion-stage canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.magnetic-motion-stage .draggable {
+  cursor: grab;
+  touch-action: none;
+}
+
+.magnetic-motion-stage .draggable:active {
+  cursor: grabbing;
+}
+
+.magnetic-motion-stage figcaption {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.magnetic-motion-stage-actions {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+}
+
+.magnetic-motion-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.magnetic-motion-card {
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.magnetic-motion-card h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.magnetic-motion-card p {
+  margin: 0;
+}
+
+.magnetic-motion-card p + p {
+  margin-top: 8px;
+}
+
+.magnetic-motion-card ol {
+  margin: 0;
+  padding-inline-start: 1.35em;
+}
+
+.magnetic-motion-card li + li {
+  margin-top: 6px;
+}
+
+.magnetic-motion-card details {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.magnetic-motion-card > details:first-child {
+  padding: 0;
+  border-top: 0;
+}
+
+.magnetic-motion-card summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.magnetic-motion-card details p {
+  margin-top: 8px;
+}
+
+.magnetic-motion-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.magnetic-motion-buttons + .magnetic-motion-buttons {
+  margin-top: 8px;
+}
+
+.magnetic-motion-buttons .lab-button {
+  min-height: 38px;
+  padding-inline: 10px;
+}
+
+.magnetic-motion-buttons [aria-pressed="true"] {
+  background: #e5f1eb;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.magnetic-motion-slider {
+  display: grid;
+  gap: 2px;
+  margin: 10px 0;
+}
+
+.magnetic-motion-slider input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.magnetic-motion-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin-top: 10px;
+}
+
+.magnetic-motion-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.magnetic-motion-options input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.magnetic-motion-options select {
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.magnetic-motion-reading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 12px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.magnetic-motion-reading dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.magnetic-motion-card .magnetic-motion-result {
+  margin-top: 10px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: #eef4f0;
+  color: #205b4d;
+}
+
+@media (max-width: 800px) {
+  .magnetic-motion {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+}
