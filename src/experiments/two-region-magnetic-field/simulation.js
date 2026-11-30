@@ -63,8 +63,7 @@ export function mountTwoRegionOrbit(canvas, options, reading) {
     reset();
   }
 
-  function step(now, dt) {
-    let distance = BASE * options.speed * dt;
+  function step(now, distance) {
     while (mode === "run" && distance > 0) {
       const remaining = (cur.phi - cur.phiEnd) * cur.rho;
       const segment = Math.min(distance, remaining);
@@ -96,20 +95,19 @@ export function mountTwoRegionOrbit(canvas, options, reading) {
   }
 
   function message() {
-    if (mode === "done")
-      return `粒子回到 O 点，沿 +x 方向运动。用时 ${tU.toFixed(2)} πr₁/v。`;
+    if (mode === "done") return "粒子回到 O 点，沿 +x 方向运动。";
     if (mode === "drift")
-      return `演示在 ${DRIFT_PREVIEW_ARCS} 个半圆后停止。每对半圆净下降 ${(2 * (k - 1)).toFixed(2)} r₁，粒子无法回到 O。`;
+      return `已展示 ${DRIFT_PREVIEW_ARCS} 个半圆。粒子继续沿 −y 方向漂移，无法回到 O。`;
     if (returnCount === null)
-      return "1/(k−1) 不是正整数，粒子将沿 −y 方向漂移。";
+      return "回归判据不是正整数，粒子将沿 −y 方向漂移。";
     return `预计经过 ${returnCount + 1} 个左半圆和 ${returnCount} 个右半圆后回到 O。`;
   }
 
   function update(now, dt) {
-    if (mode === "run" && !paused) step(now, dt);
+    if (mode === "run" && !paused) step(now, BASE * options.speed * dt);
     const [x, y] = cur ? posOf(cur, cur.phi) : [0, yCur];
     if (returnCount === null && mode === "run" && !paused) {
-      camY += (y - camY) * Math.min(1, 4 * dt);
+      camY += (y - camY) * Math.min(1, Math.max(4, 2 * options.speed) * dt);
     } else if (mode === "drift") {
       camY = y;
     }
@@ -390,18 +388,6 @@ export function mountTwoRegionOrbit(canvas, options, reading) {
       ctx.textBaseline = "middle";
       ctx.fillText("✓ 回到 O 点！", Opx.x, Opx.y - 52);
     }
-
-    // 左上角统计
-    ctx.fillStyle = "#374151";
-    ctx.font = '13px "PingFang SC",sans-serif';
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillText(
-      "左半圆 ×" + nL + "　右半圆 ×" + nR + "　t = " + tU.toFixed(2) + " t₁",
-      18,
-      H - 22,
-    );
-    ctx.fillText("k = B₁/B₂ = " + k.toFixed(3), 18, H - 44);
   }
 
   reset();
@@ -412,6 +398,13 @@ export function mountTwoRegionOrbit(canvas, options, reading) {
     setRatio,
     reset,
     pause,
+    fastForward() {
+      if (mode === "done" || mode === "drift") return;
+      mode = "run";
+      paused = false;
+      step(performance.now(), Infinity);
+      invalidate();
+    },
     play() {
       if (mode === "done" || mode === "drift") reset();
       mode = "run";

@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, onUnmounted, reactive, ref } from "vue";
+import MathFormula from "../../components/MathFormula.vue";
 import ExperimentLayout from "../../components/ExperimentLayout.vue";
 import { mountParticleOrbit } from "./simulation.js";
 import "../magnetic-motion/experiment.css";
@@ -43,7 +44,7 @@ onUnmounted(() => scene?.dispose());
             <h2>轨迹圆调节</h2>
             <label class="magnetic-motion-slider">
               <span
-                >圆心方位角 θ
+                >圆心方位角 <MathFormula tex="\theta" />
                 <strong>{{ reading.degrees.toFixed(1) }}°</strong></span
               >
               <input
@@ -139,10 +140,26 @@ onUnmounted(() => scene?.dispose());
           <section class="magnetic-motion-card">
             <h2>已知条件</h2>
             <p>
-              磁场 B = 0.60 T，方向垂直纸面向里。放射源 S 距感光干板 16
-              cm，向各方向发射速率为 3.0×10⁶ m/s、荷质比 q/m = 5.0×10⁷ C/kg 的 α
-              粒子。求干板上能被打中的区域长度。
+              磁场垂直纸面向里。放射源 <MathFormula tex="S" /> 到干板的距离为
+              <MathFormula
+                tex="\ell"
+              />，各方向发出的粒子速率相同。求干板上的命中区域长度。
             </p>
+            <div class="magnetic-motion-equation">
+              <MathFormula
+                display
+                tex="B=0.60\,\mathrm T,\qquad \ell=16\,\mathrm{cm}"
+              />
+            </div>
+            <div class="magnetic-motion-equation">
+              <MathFormula display tex="v=3.0\times10^6\,\mathrm{m/s}" />
+            </div>
+            <div class="magnetic-motion-equation">
+              <MathFormula
+                display
+                tex="\frac{q}{m}=5.0\times10^7\,\mathrm{C/kg}"
+              />
+            </div>
           </section>
 
           <section class="magnetic-motion-card">
@@ -150,26 +167,68 @@ onUnmounted(() => scene?.dispose());
               <summary>解题思路</summary>
               <ol>
                 <li>
-                  由 r = v/[(q/m)B] 得 r = 10 cm。轨迹圆都经过 S，圆心构成以 S
-                  为圆心、半径 10 cm 的圆。
+                  所有轨迹都是经过 <MathFormula tex="S" /> 的等半径圆。以
+                  <MathFormula tex="S" /> 为原点，轨迹圆心
+                  <MathFormula tex="C" /> 位于半径为
+                  <MathFormula tex="r" /> 的圆上。
+                  <div class="magnetic-motion-equation">
+                    <MathFormula
+                      display
+                      tex="r=\frac{mv}{qB}=10\,\mathrm{cm}"
+                    />
+                  </div>
+                  <div class="magnetic-motion-equation">
+                    <MathFormula display tex="C=(r\cos\theta,\ r\sin\theta)" />
+                  </div>
                 </li>
                 <li>
-                  轨迹圆要碰到干板，其圆心高度至少为 16 − 10 = 6 cm，也就是 sin
-                  θ ≥ 0.6。
+                  轨迹圆的最高点要达到干板。α
+                  粒子带正电，沿逆时针方向运动，先到达右侧交点。相切时两个交点重合。
+                  <div class="magnetic-motion-equation">
+                    <MathFormula
+                      display
+                      tex="r\sin\theta+r\ge\ell\quad\Longrightarrow\quad\sin\theta\ge0.6"
+                    />
+                  </div>
+                  <div class="magnetic-motion-equation">
+                    <MathFormula
+                      display
+                      tex="x_C=r\cos\theta,\qquad h=\ell-r\sin\theta"
+                    />
+                  </div>
+                  <div class="magnetic-motion-equation">
+                    <MathFormula
+                      display
+                      tex="x_{\mathrm{hit}}=x_C+\sqrt{r^2-h^2}"
+                    />
+                  </div>
                 </li>
                 <li>
-                  α
-                  粒子带正电，在向里的磁场中逆时针运动，先到达右侧交点。相切时两个交点重合。
+                  最靠左的可命中圆心与干板相切，命中点横坐标等于圆心横坐标。
+                  <div class="magnetic-motion-equation">
+                    <MathFormula
+                      display
+                      tex="x_{\min}=-\sqrt{r^2-(\ell-r)^2}=-8\,\mathrm{cm}"
+                    />
+                  </div>
                 </li>
                 <li>
-                  最靠左的可命中圆心为 (−8, 6)，此时轨迹圆与干板相切，切点在 O′
-                  左侧 8 cm。右侧极限命中点 P 满足 SP = 2r，所以它到 O′ 的距离为
-                  √(20² − 16²) = 12 cm，对应圆心 (6, 8)。
+                  干板上最靠右的可命中点为 <MathFormula tex="P" />。此时
+                  <MathFormula tex="SP" /> 是轨迹圆的直径。
+                  <div class="magnetic-motion-equation">
+                    <MathFormula display tex="SP=2r" />
+                  </div>
+                  <div class="magnetic-motion-equation">
+                    <MathFormula
+                      display
+                      tex="x_{\max}=\sqrt{(2r)^2-\ell^2}=12\,\mathrm{cm}"
+                    />
+                  </div>
                 </li>
               </ol>
-              <p class="magnetic-motion-result">
-                命中区域长度 = 8 + 12 = 20 cm
-              </p>
+              <div class="magnetic-motion-result magnetic-motion-equation">
+                <MathFormula display tex="x_{\max}-x_{\min}=20\,\mathrm{cm}" />
+              </div>
             </details>
           </section>
         </div>

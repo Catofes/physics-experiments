@@ -1,14 +1,11 @@
+import { gapMotion, HALF_ORBIT_SECONDS, sampleGap } from "./ideal-motion.js";
+import { edgeAngle, orbitPosition as posAt, TAU } from "./orbit.js";
 import { createCanvasAnimation } from "../magnetic-motion/canvas.js";
 
 const W = 940;
-const H = 660;
-const TAU = 2 * Math.PI;
+const H = 520;
 const dHalf = 0.03; // 模型单位，D 型盒半径 = 1
 const DEE = 0.06;
-const GAP_DURATION = 0.15;
-const ARC_DURATION = 0.45;
-const SEGMENT_DURATION = GAP_DURATION + ARC_DURATION;
-const EXIT_DURATION = 0.75;
 
 export const PARTICLES = [
   { name: "质子", charge: 1.6e-19, mass: 1.67e-27 },
@@ -22,22 +19,6 @@ export const VIEWS = [
   { name: "侧视", yaw: 0, pitch: 0.12 },
 ];
 
-function posAt(arc, phi) {
-  return [arc.cx + arc.r * Math.cos(phi), arc.cy + arc.r * Math.sin(phi)];
-}
-
-function edgeAngle(arc) {
-  // 两圆相交时，求轨迹沿逆时针首次穿过盒壁的角度。
-  const centerDistance = Math.hypot(arc.cx, arc.cy);
-  const cosAngle =
-    (1 - centerDistance ** 2 - arc.r ** 2) / (2 * centerDistance * arc.r);
-  if (cosAngle > 1) return null;
-  const bearing = Math.atan2(arc.cy, arc.cx);
-  const enter = bearing - Math.acos(Math.max(-1, cosAngle));
-  const offset = (((enter - arc.phi0) % TAU) + TAU) % TAU;
-  return offset <= Math.PI ? arc.phi0 + offset : null;
-}
-
 function derive({ particle, voltage, field, radius }) {
   const { charge, mass } = PARTICLES[particle];
   const qm = charge / mass;
@@ -50,20 +31,28 @@ function derive({ particle, voltage, field, radius }) {
   const tTot = (nTot * T) / 2;
   const orbits = [];
   let y = 0;
+  let endTime = 0;
+  let priorRadius = 0;
   for (let n = 1; ; n++) {
     const sign = n % 2 === 1 ? 1 : -1;
     const r = (r1 / radius) * Math.sqrt(n);
     const phi0 = (-sign * Math.PI) / 2;
     const arc = { cx: sign * dHalf, cy: y + sign * r, r, phi0 };
-    const edge = edgeAngle(arc);
-    orbits.push({ ...arc, phi1: edge ?? phi0 + Math.PI, y });
+    const edge = edgeAngle(arc, 1);
+    const phi1 = edge ?? phi0 + Math.PI;
+    const gap = gapMotion(2 * dHalf, priorRadius, r);
+    const startTime = endTime;
+    const orbitTime = startTime + gap.duration;
+    endTime = orbitTime + ((phi1 - phi0) / Math.PI) * HALF_ORBIT_SECONDS;
+    orbits.push({ ...arc, phi1, y, gap, startTime, orbitTime, endTime });
     if (edge !== null) break;
     y += sign * 2 * r;
+    priorRadius = r;
   }
   const last = orbits.at(-1);
   const [x, exitY] = posAt(last, last.phi1);
   const halfTurns = orbits.length - 1 + (last.phi1 - last.phi0) / Math.PI;
-  const endTime = halfTurns * ARC_DURATION + orbits.length * GAP_DURATION;
+  const exitDuration = 0.42 / last.gap.finalSpeed;
   return {
     v1,
     r1,
@@ -75,6 +64,7 @@ function derive({ particle, voltage, field, radius }) {
     orbits,
     halfTurns,
     endTime,
+    exitDuration,
     exit: { x, y: exitY, dx: x, dy: exitY, t: 0 },
   };
 }
@@ -101,6 +91,7 @@ export function mountCyclotron(canvas, options, reading) {
   let d = derive(options);
   let mode = "idle";
   let elapsed = 0;
+  let index = 0;
   let n = 0;
   let tSeg = 0;
   let cross = null;
@@ -113,7 +104,7 @@ export function mountCyclotron(canvas, options, reading) {
 
   function reset() {
     mode = "idle";
-    elapsed = n = tSeg = 0;
+    elapsed = n = tSeg = index = 0;
     arc = cross = exitInfo = null;
     paused = false;
     invalidate();
@@ -121,8 +112,8 @@ export function mountCyclotron(canvas, options, reading) {
 
   function step(dt) {
     if (mode === "exit") {
-      exitInfo.t += dt;
-      if (exitInfo.t >= EXIT_DURATION) mode = "done";
+      exitInfo.t += dt * options.speed;
+      if (exitInfo.t >= d.exitDuration) mode = "done";
       return;
     }
 
@@ -136,23 +127,24 @@ export function mountCyclotron(canvas, options, reading) {
       return;
     }
 
-    const index = Math.floor(elapsed / SEGMENT_DURATION);
-    const time = elapsed - index * SEGMENT_DURATION;
+    while (elapsed >= d.orbits[index].endTime) index++;
     const orbit = d.orbits[index];
-    if (time < GAP_DURATION) {
+    if (elapsed < orbit.orbitTime) {
       n = index;
       tSeg = index;
-      const fraction = time / GAP_DURATION;
+      const gapState = sampleGap(orbit.gap, elapsed - orbit.startTime);
+      const dir = Math.sign(orbit.cx);
       cross = {
-        dir: Math.sign(orbit.cx),
-        x: orbit.cx * (2 * fraction - 1),
+        dir,
+        x: -orbit.cx + dir * gapState.distance,
         y: orbit.y,
+        speedFraction: gapState.speed / orbit.gap.finalSpeed,
       };
       arc = null;
       mode = "cross";
     } else {
       n = index + 1;
-      const fraction = (time - GAP_DURATION) / ARC_DURATION;
+      const fraction = (elapsed - orbit.orbitTime) / HALF_ORBIT_SECONDS;
       tSeg = index + fraction;
       arc = { ...orbit, phi: orbit.phi0 + Math.PI * fraction };
       cross = null;
@@ -166,10 +158,14 @@ export function mountCyclotron(canvas, options, reading) {
     if (options.spin && heldPointer === null) cam.yaw += 0.35 * dt;
     draw();
 
-    const speed = d.v1 * Math.sqrt(n);
+    const speed = cross
+      ? d.v1 * Math.sqrt(n + 1) * cross.speedFraction
+      : d.v1 * Math.sqrt(n);
     const isActive = mode === "cross" || mode === "orbit" || mode === "exit";
     Object.assign(reading, {
       n,
+      halfTurns: tSeg,
+      plotDuration: d.halfTurns,
       active: isActive,
       paused,
       position:
@@ -185,9 +181,9 @@ export function mountCyclotron(canvas, options, reading) {
                   : "D₁（左盒）"
                 : "粒子源",
       speed: `${sci(speed)} m/s`,
-      radius: n === 0 ? "—" : fmtR(d.r1 * Math.sqrt(n)),
+      radius: cross || n === 0 ? "—" : fmtR(d.r1 * Math.sqrt(n)),
       time: `${sci((tSeg * d.T) / 2)} s`,
-      energy: `${((n * PARTICLES[options.particle].charge * options.voltage) / 1.602e-13).toFixed(2)} MeV`,
+      energy: `${((PARTICLES[options.particle].mass * speed ** 2) / (2 * 1.602e-13)).toFixed(2)} MeV`,
       firstSpeed: `${sci(d.v1)} m/s`,
       firstRadius: fmtR(d.r1),
       tenthSpeed: `${sci(d.v1 * Math.sqrt(10))} m/s`,
@@ -403,7 +399,7 @@ export function mountCyclotron(canvas, options, reading) {
 
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, W, 520);
+    ctx.rect(0, 0, W, H);
     ctx.clip();
     const leftPlus = cross ? cross.dir > 0 : mode === "idle" || n % 2 === 1;
 
@@ -501,12 +497,21 @@ export function mountCyclotron(canvas, options, reading) {
       var pq = posNow(),
         ps = project(pq[0], pq[1], 0.02);
       var vv = velNow();
-      var pe3 = project(pq[0] + 0.26 * vv[0], pq[1] + 0.26 * vv[1], 0.02);
+      const rEquivalent = cross
+        ? d.orbits[index].r * cross.speedFraction
+        : arc.r;
+      const arrowLength = 0.32 * rEquivalent;
+      const pe3 = project(
+        pq[0] + arrowLength * vv[0],
+        pq[1] + arrowLength * vv[1],
+        0.02,
+      );
       if (mode === "cross") {
-        arrowS(ps.x, ps.y, pe3.x, pe3.y, "#f59e0b", 2.6);
+        if (arrowLength > 0.002)
+          arrowS(ps.x, ps.y, pe3.x, pe3.y, "#f59e0b", 2.6);
         var lb = project(pq[0], pq[1], -0.18);
         text(
-          "第 " + (n + 1) + " 次加速：qU → ½mv²",
+          "第 " + (n + 1) + " 次加速",
           lb.x,
           lb.y,
           "#b45309",
@@ -646,7 +651,7 @@ export function mountCyclotron(canvas, options, reading) {
     // 10. 引出飞行（最外层）
     if (mode === "exit" || mode === "done") {
       var e = exitInfo;
-      var frac = mode === "exit" ? Math.min(1, e.t / 0.7) : 1;
+      var frac = mode === "exit" ? Math.min(1, e.t / d.exitDuration) : 1;
       var pa = project(e.x, e.y, 0.02);
       var pb = project(
         e.x + e.dx * frac * 0.42,
@@ -676,7 +681,6 @@ export function mountCyclotron(canvas, options, reading) {
     }
 
     ctx.restore();
-    drawWave();
   }
 
   function drawDee(sideL, leftPlus) {
@@ -770,68 +774,6 @@ export function mountCyclotron(canvas, options, reading) {
     }
     if (mode === "orbit" && arc) addArc(arc, arc.phi);
     ctx.stroke();
-  }
-
-  function drawWave() {
-    const x0 = 62;
-    const x1 = 900;
-    const mid = 587;
-    const amp = 23;
-    const intervals = Math.min(Math.max(4, d.orbits.length), 10);
-    const first = Math.max(
-      0,
-      Math.min(d.orbits.length - intervals, Math.floor(tSeg) - 4),
-    );
-    const width = (x1 - x0) / intervals;
-    const xAt = (halfTurn) => x0 + (halfTurn - first) * width;
-
-    ctx.strokeStyle = "#d5ddd8";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, 520);
-    ctx.lineTo(W, 520);
-    ctx.moveTo(x0, mid);
-    ctx.lineTo(x1, mid);
-    ctx.stroke();
-    text("缝隙电压（左盒相对右盒）", x0, 541, "#334155", 17, "left", true);
-    text("+U", x0 - 12, mid - amp, "#dc2626", 16, "right");
-    text("−U", x0 - 12, mid + amp, "#2563eb", 16, "right");
-
-    for (let index = 0; index < intervals; index++) {
-      const halfTurn = first + index;
-      const high = halfTurn % 2 === 0;
-      const y = mid + (high ? -amp : amp);
-      const x = xAt(halfTurn);
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(x, mid - amp - 7);
-      ctx.lineTo(x, mid + amp + 7);
-      ctx.stroke();
-      ctx.strokeStyle = high ? "#dc2626" : "#2563eb";
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      if (index > 0) {
-        ctx.moveTo(x, 2 * mid - y);
-        ctx.lineTo(x, y);
-      } else {
-        ctx.moveTo(x, y);
-      }
-      ctx.lineTo(x + width, y);
-      ctx.stroke();
-      text(String(halfTurn), x, 636, "#64748b", 15);
-    }
-
-    if (mode !== "idle") {
-      const cursor = xAt(tSeg);
-      ctx.strokeStyle = "#b45309";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(cursor, mid - amp - 8);
-      ctx.lineTo(cursor, mid + amp + 8);
-      ctx.stroke();
-    }
-    text("时间（以 T/2 为单位）", x1, 636, "#475569", 15, "right");
   }
 
   reset();

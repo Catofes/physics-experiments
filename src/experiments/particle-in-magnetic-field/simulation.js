@@ -347,7 +347,7 @@ export function mountParticleOrbit(canvas, options, reading) {
     line(-13.5, 0, -13.5, L, "#6b7280", 1.2);
     arrow(-13.5, 0, -13.5, 1.2, "#6b7280", 1.2);
     arrow(-13.5, L, -13.5, L - 1.2, "#6b7280", 1.2);
-    text("l = 16 cm", -13.5, 8, "#374151", 13, "right", true);
+    text("16 cm", -13.5, 8, "#374151", 13, "right", true);
 
     // 源 S
     dotW(0, 0, 5.5, "#e5484d");
@@ -359,7 +359,7 @@ export function mountParticleOrbit(canvas, options, reading) {
     // 半径线 S–C
     line(C[0], C[1], 0, 0, "#e5484d", 1.4, [4, 4]);
     text(
-      "r = 10 cm",
+      "10 cm",
       C[0] / 2 + (C[0] >= 0 ? 1.1 : -1.1),
       C[1] / 2 + (C[1] >= 0 ? 0.9 : -0.9),
       "#e5484d",
@@ -396,7 +396,7 @@ export function mountParticleOrbit(canvas, options, reading) {
       dotW(hit, L, flashing ? pu + 3 : 6, flashing ? "#ef4444" : "#f59e0b");
       var sx = signed(hit);
       text(
-        "命中点 x = " + sx + " cm",
+        "命中点 " + sx + " cm",
         hit,
         L - 2.4,
         "#c2410c",
